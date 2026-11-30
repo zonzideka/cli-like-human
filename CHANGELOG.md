@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog, and the project adheres to Semantic Versioning.
 
+## [Unreleased]
+
+### Removed
+
+- agy support removed.
+
 ## [0.2.0] - 2026-11-21
 
 ### Added

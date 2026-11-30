@@ -9,6 +9,7 @@ LOG=${CLI_LOGS:-$HOME/.cli-sessions/logs}
 MARKS=${CLI_SESSIONS_MARKS_DIR:-$ROOT/marks}
 HERE=$(cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd -P)
 fail() { printf 'cli-session: %s\n' "$*" >&2; exit 1; }
+reject_removed() { [ "$1" != agy ] || fail 'agy is no longer supported by cli-like-human'; }
 valid() { [[ $1 =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || fail 'names and labels must use letters, digits, underscores or hyphens'; }
 number() { [[ $1 =~ ^[0-9]+$ ]] && [ "$1" -gt 0 ] || fail 'expected a positive integer'; }
 get() { cat "$REG/$n/$1" 2>/dev/null || true; }
@@ -61,7 +62,7 @@ Usage: cli-session start [--bot LABEL] [--native-id ID] NAME CLI [DIR] [-- CLI_A
        cli-session wait NAME [--timeout SECONDS] [--stable SECONDS] [--lines N] [--stall SECONDS] [--artifact PATH]
        cli-session status NAME [--stall SECONDS] [--artifact PATH] [--lines N]
        cli-session list | attach-hint NAME | stop NAME
-CLI: claude, codex, grok, agy. stop requests normal exit; it never kills tmux.
+CLI: claude, codex, grok. stop requests normal exit; it never kills tmux.
 HELP
 }
 cmd=${1:-help}; [ $# -eq 0 ] || shift
@@ -86,7 +87,8 @@ start)
   [ -z "$label" ] || valid "$label"
   [ $# -ge 2 ] || fail 'start requires NAME and CLI'
   n=$1; c=$2; shift 2; valid "$n"
-  case $c in claude|codex|grok|agy) ;; *) fail 'unsupported CLI';; esac
+  reject_removed "$c"
+  case $c in claude|codex|grok) ;; *) fail 'unsupported CLI';; esac
   dir=$PWD
   if [ $# -gt 0 ] && [ "$1" != -- ]; then dir=$1; shift; fi
   [ $# -eq 0 ] || { [ "$1" = -- ] || fail 'put CLI arguments after --'; shift; }
@@ -121,8 +123,6 @@ start)
         has -s --sandbox || auto+=(-s workspace-write);;
       grok) has --always-approve --permission-mode || auto+=(--always-approve)
         has --sandbox || auto+=(--sandbox workspace);;
-      agy) has --mode || auto+=(--mode accept-edits)
-        has --sandbox || auto+=(--sandbox);;
     esac
   fi
   args=("$c" "${auto[@]}")
@@ -136,7 +136,6 @@ start)
     codex) [ -z "$id" ] || args+=(resume "$id")
       args+=(-c "notify=[$(json "$hook"),\"done\"]");;
     grok) if [ -n "$previous$native" ]; then args+=(-r "$id"); else args+=(-s "$id"); fi;;
-    agy) [ -z "$id" ] || args+=(--conversation "$id");;
   esac
   args+=("${extra[@]}")
   put cli "$c"; put dir "$dir"; put id "$id"
@@ -197,6 +196,7 @@ if [ ! -d "$REG/$n" ]; then
   fi
   fail 'unknown session'
 fi
+reject_removed "$(get cli)"
 case $cmd in
 send)
   [ $# -gt 0 ] || fail 'missing text'
@@ -343,13 +343,13 @@ attach-hint)
   id=$(get id); c=$(get cli)
   if [ -z "$id" ]; then printf 'Native ID unknown: use the CLI session picker and restart with --native-id ID.\n'; else
     printf 'Resume after normal exit: cd %q && ' "$(get dir)"
-    case $c in claude) printf 'claude -r';; codex) printf 'codex resume';; grok) printf 'grok -r';; agy) printf 'agy --conversation';; esac
+    case $c in claude) printf 'claude -r';; codex) printf 'codex resume';; grok) printf 'grok -r';; esac
     printf ' %q\n' "$id"
   fi;;
 stop)
   alive || fail 'session is gone'
   [ ! -f "$MARKS/$n.exit" ] || { printf 'CLI already exited; pane and native history retained.\n'; exit 0; }
-  case $(get cli) in claude) quit=/exit;; codex|grok) quit=/quit;; *) fail 'use attach-hint and exit agy normally; no automatic exit command configured';; esac
+  case $(get cli) in claude) quit=/exit;; codex|grok) quit=/quit;; *) fail 'unsupported CLI';; esac
   tmux send-keys -t "=cs-$n:" -l "$quit"
   tmux send-keys -t "=cs-$n:" Enter
   printf 'Requested normal exit. Check read; pane and native history are retained.\n';;

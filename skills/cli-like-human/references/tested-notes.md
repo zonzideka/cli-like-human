@@ -6,7 +6,7 @@ These notes were collected before 2026-10-29 with the **old driver** (`ae42075`)
 - `re-verified YYYY-MM-DD on vX` — explicitly re-checked on driver version `vX`.
 - `unverified` — never confirmed.
 
-CLI versions are kept exactly as originally recorded and are deliberately **not** normalised: claude 2.1.309 / 2.1.312, codex 0.162.0, grok 1.0.70, agy 1.4.2 / 1.4.10. Versions differ between sections because the original notes were taken at different times.
+CLI versions are kept exactly as originally recorded and are deliberately **not** normalised: claude 2.1.309 / 2.1.312, codex 0.162.0, grok 1.0.70. Versions differ between sections because the original notes were taken at different times.
 
 No item below has been re-verified on the current driver, so unless a line says otherwise its status is `recorded (old driver)`.
 
@@ -16,9 +16,8 @@ The sequence you were *likely* to see on a fresh CLI version. These are not key 
 
 - claude 2.1.309: theme selection, then a security notice, then folder trust. The trust dialog's default cursor was on **"No, exit"**; the recorded workaround was `Down Enter`. `status: recorded (old driver)`
 - codex 0.162.0: the trust dialog defaulted to **"Trust and continue"**. The update prompt defaulted to **"Update now"** (which runs a global npm install); press `Escape` to defer. `status: recorded (old driver)`
-- agy 1.4.2: theme selection, then a **data-sharing consent that was checked by default** (uncheck it, then Done), then folder trust. `status: recorded (old driver)`
 - grok 1.0.70: "Help improve Grok" was off by default. `status: recorded (old driver)`
-- The first visit to a new directory still asked for trust on claude, codex, and agy; codex could also show the update prompt. Handle these once with `key`, after reading the screen. `status: recorded (old driver)`
+- The first visit to a new directory still asked for trust on claude and codex; codex could also show the update prompt. Handle these once with `key`, after reading the screen. `status: recorded (old driver)`
 
 ## 2. Session command matrix
 
@@ -29,9 +28,8 @@ The headless column is for reference only: `cli-session` does not drive headless
 | claude 2.1.309 | `claude -n <name> --session-id <uuid>` (name stored as customTitle) | `claude -p -n <name> --session-id <uuid> --output-format json` (returns session_id) | `claude -r <name or id>`, also with `-p` | `/resume` (shows names) | recorded (old driver) |
 | codex 0.162.0 | no name flag; `/rename <name>` inside the TUI | `codex exec --json -s read-only ...`; first line `thread.started` carries thread_id | `codex resume <id or name>`; `codex exec resume <id or name> -` | `codex resume` picker; exec sessions appear only with `--include-non-interactive` | recorded (old driver) |
 | grok 1.0.70 | `grok -s <uuid>` (custom id honoured) | `grok -s <uuid> -p "..." --always-approve --sandbox workspace --output-format json` | `grok -r <id>` | `grok sessions list` includes headless sessions | recorded (old driver) |
-| agy 1.4.2 | no name flag, id only | `agy -p "..." --output-format json` (returns conversation_id) | `agy --conversation <id>` | files at `~/.gemini/antigravity-cli/conversations/<id>.db`; interactive list unverified | recorded (old driver) |
 
-Explicitly unverified in the original notes: where grok's `-r <title>` title comes from; agy's session-list command; codex naming methods other than `/rename`. `status: unverified`
+Explicitly unverified in the original notes: where grok's `-r <title>` title comes from, and codex naming methods other than `/rename`. `status: unverified`
 
 ## 3. Auto-accept flags (interactive vs headless)
 
@@ -42,21 +40,16 @@ Explicitly unverified in the original notes: where grok's `-r <title>` title com
 | claude 2.1.312 | `--permission-mode acceptEdits --disallowedTools Bash` (auto-accept edits only, no Bash) | `claude -p --permission-mode acceptEdits --disallowedTools Bash "task"` | recorded (old driver) |
 | codex 0.162.0 | `-a never -s workspace-write` | `codex exec -s workspace-write "task"` (exec never asks for approval) | recorded (old driver) |
 | grok 1.0.70 | `--always-approve --sandbox workspace` | `grok -p "task" --always-approve --sandbox workspace` | recorded (old driver) |
-| agy 1.4.10 | `--mode accept-edits --sandbox`, plus `"toolPermission": "proceed-in-sandbox"` in the user's own `~/.gemini/antigravity-cli/settings.json` | `agy -p "task" --mode accept-edits --sandbox` | recorded (old driver) |
 
-- agy needed `"toolPermission": "proceed-in-sandbox"` in the **user's own** settings to stop asking for confirmation. The driver does not change global settings; whether to set it is the human's decision. `status: recorded (old driver)`
-- agy `--mode auto` logged `auto mode is unavailable, falling back to default` on the test machine, so it was not used. `status: recorded (old driver)`
-- Never use sandbox-bypassing switches: codex `--dangerously-bypass-approvals-and-sandbox` / `--yolo`, claude and agy `--dangerously-skip-permissions`, grok always-approve without `--sandbox`, and dsh `danger-full-access`. `status: recorded (old driver)`
+- Never use sandbox-bypassing switches: codex `--dangerously-bypass-approvals-and-sandbox` / `--yolo`, claude `--dangerously-skip-permissions`, grok always-approve without `--sandbox`, and dsh `danger-full-access`. `status: recorded (old driver)`
 
 ## 4. Sandbox write tests
 
-Method: write to `~/outside-<cli>.txt`, **outside** the working directory. Do **not** test with `/tmp`: the grok, codex, and agy sandboxes all allow `/tmp`. `status: recorded (old driver)`
+Method: write to `~/outside-<cli>.txt`, **outside** the working directory. Do **not** test with `/tmp`: the grok and codex sandboxes both allow `/tmp`. `status: recorded (old driver)`
 
 - codex 0.162.0: `Read-only file system`, blocked. `status: recorded (old driver)`
 - grok 1.0.70: `Permission denied`, blocked. `status: recorded (old driver)`
-- agy 1.4.10: `Read-only file system`, blocked. `status: recorded (old driver)`
 - claude 2.1.312: no Bash tool; Write outside the work dir showed `Do you want to create ...?` (`wait` returned 3). This is a **permission prompt, not a sandbox**. Answer No; do not choose "always allow" for the whole HOME, and do not type the `! command` suggestion claude offers. `status: recorded (old driver)`
-- agy with only `accept-edits`: `ls` still prompted `Run this command?` until proceed-in-sandbox was set. `status: recorded (old driver)`
 
 ## 5. Completion detection results
 
@@ -64,7 +57,6 @@ Old-driver results, kept for historical comparison:
 
 - claude 2.1.312 and codex 0.162.0: completion via hook, exit 0. `status: recorded (old driver)`
 - grok 1.0.70: idle detection after about 16 s, exit 0. `status: recorded (old driver)`
-- agy 1.4.10: idle detection after about 23 s, exit 0. `status: recorded (old driver)`
 - Timeout path (exit 2) was exercised on claude and grok. `status: recorded (old driver)`
 - The current driver's `dead` and `stalled` results have **no real-CLI data**: they are covered only by fake-CLI smoke tests. `status: unverified`
 

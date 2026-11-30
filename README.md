@@ -1,6 +1,8 @@
 # cli-like-human
 
-A skill and Bash driver for using `claude`, `codex`, `grok`, and `agy` in named tmux sessions. Send tasks, inspect the terminal, wait for a turn, and hand the same session to a human. Follow-ups retain context in the CLI's native storage.
+A skill and Bash driver for using `claude`, `codex`, and `grok` in named tmux sessions. Send tasks, inspect the terminal, wait for a turn, and hand the same session to a human. Follow-ups retain context in the CLI's native storage.
+
+agy support removed.
 
 One task gets one name and a real project directory. The driver uses your existing CLI configuration and never replaces `HOME`. It retains terminal sessions and native history rather than cleaning them up after each task.
 
@@ -53,7 +55,7 @@ Handle `wait` exit codes explicitly in scripts that use `set -e`. Read the scree
 | `status NAME [--stall S] [--artifact PATH] [--lines N]` | One-shot health probe; never sends keys. Defaults: 300 stall seconds, 15 screen lines (`--lines 0` prints only the first line). |
 | `list` | Print registry names, CLI, native ID, optional label, directory, then appended STATE, TURN, and LOG_AGE columns. |
 | `attach-hint NAME` | Print attach and native resume instructions. Detach with Ctrl-b then d. |
-| `stop NAME` | Request normal exit (`/exit` for claude, `/quit` for codex/grok). Does not kill tmux or delete history. For agy, attach and exit normally. |
+| `stop NAME` | Request normal exit (`/exit` for claude, `/quit` for codex/grok). Does not kill tmux or delete history. |
 | `version` / `--version` | Print `cli-session 0.2.0`; works without tmux. |
 
 Names and optional `--bot` labels accept letters, digits, underscores, and hyphens, beginning with a letter or digit. The label is metadata only. Reusing a registered name with another directory or CLI is rejected. A retained exited pane can be restarted with `start`; a live pane must be reused through `send` or attach.
@@ -94,13 +96,12 @@ A process that is gone with no `.rc` file is a silent death: report immediately 
 | claude | `-n NAME --session-id UUID` / `-r ID` | `--permission-mode acceptEdits --disallowedTools Bash` | Per-session UserPromptSubmit/Stop settings |
 | codex | interactive start / `resume ID` | `-a never -s workspace-write` | Per-session `-c notify=[...]` completion hook |
 | grok | `-s UUID` / `-r ID` | `--always-approve --sandbox workspace` | Busy marker then stable idle screen |
-| agy | interactive start / `--conversation ID` | `--mode accept-edits --sandbox` | Busy marker then stable idle screen |
 
-These defaults reduce approval prompts while retaining CLI sandbox controls where supported. Claude's edit approval mode and disabled Bash tool are permission restrictions, **not an operating-system sandbox**. Configure its native sandbox separately where available. This driver does not configure or verify operating-system isolation or guarantee network denial. agy may require additional native permission configuration; the driver never changes global settings.
+These defaults reduce approval prompts while retaining CLI sandbox controls where supported. Claude's edit approval mode and disabled Bash tool are permission restrictions, **not an operating-system sandbox**. Configure its native sandbox separately where available. This driver does not configure or verify operating-system isolation or guarantee network denial. The driver never changes global settings.
 
 Equivalent explicit permission options suppress the corresponding default. Set `CS_NO_AUTO=1` to omit all automatic permission flags. Extra arguments are passed as separate quoted arguments; they can change security behavior, persistence, and hook settings. Keep sandboxing enabled and do not supply bypass flags. Do not override session identity or completion hooks through extra arguments.
 
-Claude and grok receive generated UUIDs. Codex IDs are captured from the completion event's `thread-id` when jq is available. For agy, or Codex without a captured ID, inspect the native session picker/storage and supply `start --native-id ID NAME CLI DIR` when restarting. You can also use that option to resume an existing native session under a new name. The driver deliberately does not guess IDs from unrelated recent files. Until an ID is known, `attach-hint` provides live attach only.
+Claude and grok receive generated UUIDs. Codex IDs are captured from the completion event's `thread-id` when jq is available. For Codex without a captured ID, inspect the native session picker/storage and supply `start --native-id ID NAME CLI DIR` when restarting. You can also use that option to resume an existing native session under a new name. The driver deliberately does not guess IDs from unrelated recent files. Until an ID is known, `attach-hint` provides live attach only.
 
 ## Configuration
 
@@ -130,7 +131,7 @@ Use consistent configuration for every invocation. Paths may contain spaces, but
 - First-run theme, consent, directory trust, login, and update screens require inspection. An update dialog may preselect installation: prefer Escape to defer. Do not rely on fixed cursor positions across CLI versions.
 - Native resume can fail while another writer holds the session. Do not stop shared background services to clear a lock without checking other sessions.
 - `stop` merely types the normal exit command; it may fail if the CLI is busy or showing a modal. Inspect the pane. The driver never kills sessions; retained dead panes continue to occupy their tmux names.
-- No live CLI, authentication, sandbox enforcement, or cross-version integration claims are made. Local fake-CLI checks exercise the driver, not vendor implementations. Log rotation, concurrent registry access, reboot recovery of live terminals, and automatic agy ID discovery are not implemented.
+- No live CLI, authentication, sandbox enforcement, or cross-version integration claims are made. Local fake-CLI checks exercise the driver, not vendor implementations. Log rotation, concurrent registry access, and reboot recovery of live terminals are not implemented.
 
 ## Development
 

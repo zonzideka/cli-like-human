@@ -311,7 +311,26 @@ V1() {
     expect_eq no-tmux 0 "$(PATH="$TMP/notmux" "$ROOT/bin/cli-session" --version >/dev/null 2>&1; printf '%s' "$?")"
 }
 
-ALL='S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 T2_1 T2_2 T2_3 T2_4 T2_5 T2_6 T2_7 T2_8 T2_9 T2_10 T2_11 T2_12 T3 V1'
+A1() {
+  ln -sf "$ROOT/tests/fake-cli" "$FAKEDIR/agy"
+  out=$(cli-session start agy-gone agy "$T" 2>&1); rc=$?
+  { [ "$rc" -eq 1 ] && expect_has msg 'agy is no longer supported by cli-like-human' "$out"; } || return 1
+  if tmux has-session -t '=cs-agy-gone' 2>/dev/null; then
+    printf '  agy session was created\n' >&2
+    return 1
+  fi
+  out=$(cli-session start still-other other "$T" 2>&1); rc=$?
+  { [ "$rc" -eq 1 ] && expect_has other 'unsupported CLI' "$out"; } || return 1
+  case $out in
+    *'agy is no longer supported'*) printf '  unrelated CLI reported as agy\n' >&2; return 1;;
+  esac
+  mkdir -p "$REG/oldagy"
+  printf 'agy\n' > "$REG/oldagy/cli"
+  out=$(cli-session send oldagy 'go' 2>&1); rc=$?
+  { [ "$rc" -eq 1 ] && expect_has stored 'agy is no longer supported by cli-like-human' "$out"; } || return 1
+}
+
+ALL='S1 S2 S3 S4 S5 S6 S7 S8 S9 S10 T2_1 T2_2 T2_3 T2_4 T2_5 T2_6 T2_7 T2_8 T2_9 T2_10 T2_11 T2_12 T3 V1 A1'
 if [ $# -gt 0 ]; then selected=" $* "; else selected=" $ALL "; fi
 for s in $ALL; do
   case $selected in
