@@ -1,7 +1,7 @@
 ---
 name: cli-like-human
 description: >-
-  Drive local claude, codex, grok, or agy coding CLIs in named tmux sessions
+  Drive local claude, codex, or grok coding CLIs in named tmux sessions
   with native persistent history, terminal inspection, completion detection,
   and human takeover through attach or native resume.
 ---
@@ -42,7 +42,7 @@ Theme, login, security notices, folder trust, telemetry consent, and update dial
 
 Version-specific field notes (first-run dialogs, default cursor positions, sandbox write tests, resume and session-list commands): [references/tested-notes.md](references/tested-notes.md). They are historical observations, not guarantees; always inspect the live screen.
 
-The driver exposes `start`, `send`, `key`, `read`, `wait`, `status`, `list`, `attach-hint`, and `stop`. `stop` requests `/exit` for claude and `/quit` for codex/grok; for agy attach and exit normally. It never kills tmux. Inspect the pane to confirm exit before restarting. Do not send text until the CLI is ready.
+The driver exposes `start`, `send`, `key`, `read`, `wait`, `status`, `list`, `attach-hint`, and `stop`. `stop` requests `/exit` for claude and `/quit` for codex/grok. It never kills tmux. Inspect the pane to confirm exit before restarting. Do not send text until the CLI is ready.
 
 ## Per-CLI commands
 
@@ -51,11 +51,10 @@ The driver exposes `start`, `send`, `key`, `read`, `wait`, `status`, `list`, `at
 | claude | `claude -n NAME --session-id UUID` | `claude -r ID` | `--permission-mode acceptEdits --disallowedTools Bash` | UserPromptSubmit/Stop hooks via per-session `--settings` |
 | codex | `codex` | `codex resume ID` | `-a never -s workspace-write` | Per-session `-c notify=[...]` hook |
 | grok | `grok -s UUID` | `grok -r ID` | `--always-approve --sandbox workspace` | Busy then stable idle |
-| agy | `agy` | `agy --conversation ID` | `--mode accept-edits --sandbox` | Busy then stable idle |
 
 Flags are version dependent; inspect the installed CLI's help if rejected. Never add bypass flags. Defaults auto-accept within native sandbox controls; Claude's restrictions are permissions, not an OS sandbox. Do not claim network denial or isolation without verification. `CS_NO_AUTO=1` omits defaults; explicit equivalents replace them; extra arguments follow `--`. No global settings are edited.
 
-Claude/grok IDs are allocated at start. Codex completion payloads provide an ID when jq is installed. agy ID discovery is manual. If the ID is missing, live attach still works; obtain the native ID and restart after normal exit with `start --native-id ID NAME CLI DIR`. Never guess the latest session in shared storage or open multiple writers for one ID.
+Claude/grok IDs are allocated at start. Codex completion payloads provide an ID when jq is installed. If the ID is missing, live attach still works; obtain the native ID and restart after normal exit with `start --native-id ID NAME CLI DIR`. Never guess the latest session in shared storage or open multiple writers for one ID.
 
 ## State and handoff
 
